@@ -35,7 +35,7 @@ enabledToggle.addEventListener('change', async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'sync' && (changes.enabledUrls || changes.extensionEnabled)) {
+  if (areaName === 'sync' && (changes.enabledUrls || changes.urlFilterEnabled || changes.extensionEnabled)) {
     refreshAvailability().catch(console.error);
   }
 });

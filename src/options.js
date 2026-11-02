@@ -1,6 +1,7 @@
 const DEFAULT_SETTINGS = {
   delayMs: 0,
   enabledUrls: '',
+  urlFilterEnabled: false,
   extensionEnabled: true,
   selectWaitOptions: true
 };
@@ -80,6 +81,7 @@ const settingsToToml = (settings) => {
 
   return [
     '# Tabby Paste settings',
+    `url_filter_enabled = ${settings.urlFilterEnabled === true}`,
     `enabled_urls = ${JSON.stringify(enabledUrls)}`,
     `delay_ms = ${Math.max(0, Number(settings.delayMs) || 0)}`,
     '',
@@ -117,6 +119,10 @@ const parseSettingsToml = (source) => {
     const value = pair[2].trim();
 
     switch (key) {
+      case 'url_filter_enabled':
+        imported.urlFilterEnabled = parseTomlBoolean(value, key);
+        importedSettings++;
+        break;
       case 'enabled_urls': {
         const urls = JSON.parse(value);
         if (!Array.isArray(urls) || urls.some(url => typeof url !== 'string' || /[\r\n]/.test(url))) {
@@ -149,12 +155,16 @@ const parseSettingsToml = (source) => {
 };
 
 const readForm = () => ({
+  urlFilterEnabled: document.getElementById('urlFilterEnabled').checked,
   delayMs: Math.max(0, Number(document.getElementById('delayMs').value) || 0),
   enabledUrls: document.getElementById('enabledUrls').value.trim(),
   selectWaitOptions: document.getElementById('selectWaitOptions').checked
 });
 
 const writeForm = (settings) => {
+  document.getElementById('urlFilterEnabled').checked = settings.urlFilterEnabled === true;
+  document.getElementById('urlFilterEnabled').disabled = false;
+  document.getElementById('enabledUrls').disabled = settings.urlFilterEnabled !== true;
   document.getElementById('delayMs').value = settings.delayMs;
   document.getElementById('enabledUrls').value = settings.enabledUrls || '';
   document.getElementById('selectWaitOptions').checked = settings.selectWaitOptions;
@@ -186,6 +196,7 @@ const scheduleSave = () => {
   autoSaveTimer = setTimeout(saveSettings, 400);
 };
 
+const urlFilterInput = document.getElementById('urlFilterEnabled');
 const enabledUrlsInput = document.getElementById('enabledUrls');
 const delayInput = document.getElementById('delayMs');
 const waitOptionsInput = document.getElementById('selectWaitOptions');
@@ -195,6 +206,10 @@ form.addEventListener('submit', (event) => {
   saveSettings();
 });
 
+urlFilterInput.addEventListener('change', () => {
+  enabledUrlsInput.disabled = !urlFilterInput.checked;
+  saveSettings();
+});
 enabledUrlsInput.addEventListener('input', scheduleSave);
 delayInput.addEventListener('input', scheduleSave);
 enabledUrlsInput.addEventListener('change', saveSettings);

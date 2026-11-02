@@ -138,5 +138,11 @@
     },
     "welcomeClose": {
         "message": "닫기"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "URL 필터 사용"
+    },
+    "optionsEnabledUrlsDescription": {
+        "message": "URL 필터는 기존 사용자를 포함하여 기본적으로 꺼져 있습니다. 켜면 한 줄에 하나씩 입력한 와일드카드 URL 패턴을 적용합니다. 꺼져 있거나 목록이 비어 있으면 모든 HTTP/HTTPS 페이지가 대상입니다. 끄면 입력란이 비활성화되지만 저장된 패턴은 유지됩니다."
     }
 }

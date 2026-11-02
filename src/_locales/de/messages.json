@@ -138,5 +138,11 @@
     },
     "welcomeClose": {
         "message": "Schließen"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "URL-Filter aktivieren"
+    },
+    "optionsEnabledUrlsDescription": {
+        "message": "Der URL-Filter ist auch für bestehende Nutzer standardmäßig aus. Aktivieren Sie ihn, um ein URL-Muster mit Platzhaltern pro Zeile anzuwenden. Ausgeschaltet oder bei leerer Liste sind alle HTTP-/HTTPS-Seiten zugelassen. Im ausgeschalteten Zustand ist das Feld deaktiviert; gespeicherte Muster bleiben erhalten."
     }
 }

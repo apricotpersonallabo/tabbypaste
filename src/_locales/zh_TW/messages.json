@@ -138,5 +138,11 @@
     },
     "welcomeClose": {
         "message": "關閉"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "啟用 URL 篩選器"
+    },
+    "optionsEnabledUrlsDescription": {
+        "message": "URL 篩選器預設關閉，包括現有使用者。開啟後套用每行一個的萬用字元 URL 模式。關閉或清單為空時，所有 HTTP/HTTPS 頁面皆可使用。關閉時輸入欄無法編輯，但會保留已儲存的模式。"
     }
 }

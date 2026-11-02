@@ -14,10 +14,17 @@
       <!-- Editable settings -->
       <section class="settings-section">
         <h2 data-i18n="optionsEnabledUrls">Enabled URLs</h2>
+        <h2 class="toggle-heading">
+          <label for="urlFilterEnabled">
+            <input id="urlFilterEnabled" name="urlFilterEnabled" type="checkbox" disabled aria-describedby="enabledUrlsDescription" />
+            <span data-i18n="optionsUrlFilterEnabled">Enable URL filter</span>
+          </label>
+        </h2>
         <label class="field">
-          <span id="enabledUrlsDescription" data-i18n="optionsEnabledUrlsDescription">Enter one URL pattern per line. Leave blank to enable the extension on every URL.</span>
+          <span id="enabledUrlsDescription" data-i18n="optionsEnabledUrlsDescription">The URL filter is off by default. Turn it on to apply the patterns below. When off or empty, all HTTP/HTTPS pages are eligible. Saved patterns are kept while off.</span>
           <textarea
             id="enabledUrls"
+            disabled
             name="enabledUrls"
             rows="6"
             placeholder="https://example.com/*"

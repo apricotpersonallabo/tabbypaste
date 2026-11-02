@@ -12,6 +12,7 @@ const httpBaseUrl = process.env.E2E_HTTP_BASE_URL || 'http://tests:4174';
 const defaultSettings = {
   delayMs: 0,
   enabledUrls: '',
+  urlFilterEnabled: false,
   extensionEnabled: true,
   selectWaitOptions: true
 };
@@ -384,6 +385,8 @@ export const registerExtensionContract = ({ browserName, createBrowser }) => {
       const enabledUrls = await driver.findElement(By.id('enabledUrls'));
       const delayMs = await driver.findElement(By.id('delayMs'));
       const waitOptions = await driver.findElement(By.id('selectWaitOptions'));
+      await driver.wait(async () => (await driver.findElement(By.id('urlFilterEnabled'))).isEnabled(), 10_000);
+      await driver.findElement(By.id('urlFilterEnabled')).click();
       await replaceInput(enabledUrls, `${baseUrl}/*`);
       await replaceInput(delayMs, '25');
       if (await waitOptions.isSelected()) await waitOptions.click();
@@ -391,7 +394,7 @@ export const registerExtensionContract = ({ browserName, createBrowser }) => {
 
       await driver.wait(async () => {
         const settings = await readStorage(driver);
-        return settings.enabledUrls === `${baseUrl}/*`
+        return settings.urlFilterEnabled === true && settings.enabledUrls === `${baseUrl}/*`
           && settings.delayMs === 25
           && settings.selectWaitOptions === false;
       }, 10_000);
@@ -412,8 +415,32 @@ export const registerExtensionContract = ({ browserName, createBrowser }) => {
       await waitForValue(driver, 'selectField', 'eng');
     });
 
+    await runScenario(t, driver, extensionOrigin, browserName, 'keeps URL patterns when toggling the filter', async () => {
+      const pattern = 'https://outside.example/*';
+      await writeStorage(driver, { enabledUrls: pattern });
+      await driver.navigate().refresh();
+      const checkbox = await driver.findElement(By.id('urlFilterEnabled'));
+      const patterns = await driver.findElement(By.id('enabledUrls'));
+      await driver.wait(async () => checkbox.isEnabled(), 10_000);
+      assert.equal(await checkbox.isSelected(), false);
+      assert.equal(await patterns.isEnabled(), false);
+      assert.equal(await patterns.getAttribute('value'), pattern);
+      await checkbox.click();
+      await driver.wait(async () => (await readStorage(driver)).urlFilterEnabled === true, 10_000);
+      assert.equal(await patterns.isEnabled(), true);
+      await checkbox.click();
+      await driver.wait(async () => (await readStorage(driver)).urlFilterEnabled === false, 10_000);
+      assert.equal(await patterns.isEnabled(), false);
+      assert.equal((await readStorage(driver)).enabledUrls, pattern);
+      await driver.get(`${baseUrl}/form.html`);
+      await copyFromFixture(driver, 'copyHappy');
+      await driver.findElement(By.id('textField')).click();
+      await sendExtensionShortcut(shortcutUrl);
+      await waitForValue(driver, 'textField', 'Alpha');
+    });
+
     await runScenario(t, driver, extensionOrigin, browserName, 'honors URL and global enablement settings', async () => {
-      await writeStorage(driver, { enabledUrls: 'https://outside.example/*' });
+      await writeStorage(driver, { enabledUrls: 'https://outside.example/*', urlFilterEnabled: true });
       await driver.get(`${baseUrl}/form.html`);
       await copyFromFixture(driver, 'copyHappy');
       await driver.findElement(By.id('textField')).click();

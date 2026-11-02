@@ -138,3 +138,7 @@ To resubmit existing packages without rebuilding or creating another GitHub Rele
 ## User manual
 You can see the user manual in this repository.
 https://apricotpersonallabo.github.io/tabbypaste/
+
+## URL filter
+
+The URL filter is off by default, including for existing users. Turn it on to apply one wildcard URL pattern per line. When off or empty, all HTTP/HTTPS pages are eligible. While off, the field is disabled and saved patterns are kept. The checkbox is saved automatically and included as `url_filter_enabled` in TOML imports and exports. Disabling the filter preserves saved URL patterns in storage and exports. Files without this setting preserve the current filter state when imported.

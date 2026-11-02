@@ -76,7 +76,7 @@
         "message": "Enabled URLs"
     },
     "optionsEnabledUrlsDescription": {
-        "message": "Enter one URL pattern per line. Leave blank to enable the extension on every URL."
+        "message": "The URL filter is off by default, including for existing users. Turn it on to apply one wildcard URL pattern per line. When off or empty, all HTTP/HTTPS pages are eligible. While off, the field is disabled and saved patterns are kept."
     },
     "optionsEnabledUrlsHelp": {
         "message": "Use * as a wildcard. For example: https://*.example.com/*"
@@ -212,5 +212,8 @@
     },
     "welcomeClose": {
         "message": "Close"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "Enable URL filter"
     }
 }

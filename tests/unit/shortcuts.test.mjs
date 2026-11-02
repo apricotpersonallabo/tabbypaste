@@ -14,12 +14,14 @@ const readJson = async filePath => JSON.parse(await readFile(filePath, 'utf8'));
 const createOptionsHarness = async ({
   browser = 'firefox',
   shortcut = '',
-  shortcutSettingsFailure = false
+  shortcutSettingsFailure = false,
+  settings = {}
 } = {}) => {
   const source = await readFile(optionsScriptPath, 'utf8');
   const listeners = {};
   const createdTabs = [];
   let shortcutSettingsCalls = 0;
+  const stored = { ...settings };
 
   const createElement = id => ({
     id,
@@ -40,6 +42,7 @@ const createOptionsHarness = async ({
     'currentShortcut',
     'delayMs',
     'enabledUrls',
+    'urlFilterEnabled',
     'exportButton',
     'extensionSettingsLink',
     'firefoxExtensionSettingsHint',
@@ -78,8 +81,8 @@ const createOptionsHarness = async ({
     },
     storage: {
       sync: {
-        get: async defaults => ({ ...defaults }),
-        set: async () => {}
+        get: async defaults => ({ ...defaults, ...stored }),
+        set: async patch => Object.assign(stored, patch)
       }
     },
     tabs: {
@@ -108,14 +111,18 @@ const createOptionsHarness = async ({
       : 'Mozilla/5.0 Chrome/153.0.0.0'
   };
 
-  vm.runInNewContext(
+  const context = vm.createContext({ Blob, URL, chrome, clearTimeout, console, document, navigator, setTimeout, window });
+  vm.runInContext(
     source,
-    { Blob, URL, chrome, clearTimeout, console, document, navigator, setTimeout, window },
+    context,
     { filename: 'options.js' }
   );
   await new Promise(resolve => setImmediate(resolve));
 
   return {
+    stored,
+    settingsToToml: value => vm.runInContext('settingsToToml', context)(value),
+    parseSettingsToml: value => vm.runInContext('parseSettingsToml', context)(value),
     createdTabs,
     shortcutSettingsCalls: () => shortcutSettingsCalls,
     elements,
@@ -208,4 +215,31 @@ test('keeps the existing Chromium shortcut settings behavior', async () => {
       'chrome://extensions/?id=test-extension-id'
     ]
   );
+});
+
+test('URL filter defaults off and keeps saved patterns across toggles', async () => {
+  const pattern = 'https://saved.example/*';
+  const { elements, listeners, stored } = await createOptionsHarness({ settings: { enabledUrls: pattern } });
+  assert.equal(elements.urlFilterEnabled.checked, false);
+  assert.equal(elements.enabledUrls.disabled, true);
+  assert.equal(elements.enabledUrls.value, pattern);
+  for (const enabled of [true, false]) {
+    elements.urlFilterEnabled.checked = enabled;
+    await listeners['urlFilterEnabled.change']();
+    assert.equal(elements.enabledUrls.disabled, !enabled);
+    assert.equal(stored.urlFilterEnabled, enabled);
+    assert.equal(stored.enabledUrls, pattern);
+  }
+});
+
+test('TOML round-trips the URL filter and preserves patterns while off', async () => {
+  const harness = await createOptionsHarness();
+  for (const enabled of [true, false]) {
+    const toml = harness.settingsToToml({ urlFilterEnabled: enabled, enabledUrls: 'https://example.com/*' });
+    const parsed = harness.parseSettingsToml(toml);
+    assert.equal(parsed.urlFilterEnabled, enabled);
+    assert.equal(parsed.enabledUrls, 'https://example.com/*');
+  }
+  assert.equal(harness.parseSettingsToml('enabled_urls = []').urlFilterEnabled, undefined);
+  assert.throws(() => harness.parseSettingsToml('url_filter_enabled = 1'));
 });

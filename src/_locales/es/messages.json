@@ -138,5 +138,11 @@
     },
     "welcomeClose": {
         "message": "Cerrar"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "Activar filtro de URL"
+    },
+    "optionsEnabledUrlsDescription": {
+        "message": "El filtro de URL está desactivado por defecto, también para usuarios existentes. Actívalo para aplicar un patrón con comodines por línea. Desactivado o con la lista vacía permite todas las páginas HTTP/HTTPS. Al desactivarlo, el campo queda inhabilitado y se conservan los patrones guardados."
     }
 }

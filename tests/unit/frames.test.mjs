@@ -85,7 +85,7 @@ test('context menu injects into the clicked frame, with a top-frame fallback', a
 });
 
 test('frame context menus still honor top-level URL and global enablement', async () => {
-  for (const settings of [{ enabledUrls: 'https://other.test/*' }, { extensionEnabled: false }]) {
+  for (const settings of [{ enabledUrls: 'https://other.test/*', urlFilterEnabled: true }, { extensionEnabled: false }]) {
     const { listeners, injections, offscreenCalls } = loadBackground(settings);
     await listeners.menu({
       menuItemId: 'tabbypaste', frameId: 42, frameUrl: 'https://other.test/form'
@@ -115,7 +115,7 @@ test('clipboard requests from any frame read only in that tab\'s top frame', asy
 test('clipboard requests reject missing tabs, disabled URLs and global disablement', async () => {
   for (const [settings, sender] of [
     [{}, {}],
-    [{ enabledUrls: 'https://other.test/*' }, { tab: { id: 7, url: 'https://example.test/' } }],
+    [{ enabledUrls: 'https://other.test/*', urlFilterEnabled: true }, { tab: { id: 7, url: 'https://example.test/' } }],
     [{ extensionEnabled: false }, { tab: { id: 7, url: 'https://example.test/' } }]
   ]) {
     const { listeners, injections, offscreenCalls } = loadBackground(settings);
@@ -207,4 +207,20 @@ test('offscreen reads reuse a surviving document and support pre-116 workers', a
     assert.equal((await requestClipboard(listeners, { tab: { id: 7, url: 'http://example.test/' } })).ok, true);
     assert.deepEqual(offscreenCalls, [['message', 'readClipboardOffscreen'], ['close']]);
   }
+});
+
+test('URL filter only restricts HTTP/HTTPS pages when explicitly enabled', async () => {
+  for (const urlFilterEnabled of [undefined, false, true]) {
+    for (const [url, allowed] of [
+      ['https://other.test/form', true], ['https://example.test/form', urlFilterEnabled !== true],
+      ['http://example.test/form', urlFilterEnabled !== true], ['chrome://settings/', false]
+    ]) {
+      const { listeners, injections } = loadBackground({ urlFilterEnabled, enabledUrls: 'https://other.test/*' });
+      await listeners.command('auto_paste', { id: 7, url });
+      assert.equal(injections.length, allowed ? 1 : 0);
+    }
+  }
+  const empty = loadBackground({ urlFilterEnabled: true, enabledUrls: '' });
+  await empty.listeners.command('auto_paste', { id: 7, url: 'https://example.test/' });
+  assert.equal(empty.injections.length, 1);
 });

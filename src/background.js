@@ -1,5 +1,6 @@
 const DEFAULT_SETTINGS = {
   enabledUrls: '',
+  urlFilterEnabled: false,
   extensionEnabled: true
 };
 
@@ -105,13 +106,13 @@ const patternToRegExp = (pattern) => {
 const getAvailability = async (url) => {
   if (!url || !/^https?:\/\//i.test(url)) return false;
 
-  const { enabledUrls, extensionEnabled } = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+  const { enabledUrls, urlFilterEnabled, extensionEnabled } = await chrome.storage.sync.get(DEFAULT_SETTINGS);
   const patterns = String(enabledUrls || '')
     .split(/\r?\n/)
     .map(pattern => pattern.trim())
     .filter(Boolean);
 
-  const urlMatches = !patterns.length || patterns.some(pattern => {
+  const urlMatches = urlFilterEnabled !== true || !patterns.length || patterns.some(pattern => {
     try {
       return patternToRegExp(pattern).test(url);
     } catch (_) {
@@ -182,7 +183,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'sync' && (changes.enabledUrls || changes.extensionEnabled)) refreshAllTabs();
+  if (areaName === 'sync' && (changes.enabledUrls || changes.urlFilterEnabled || changes.extensionEnabled)) refreshAllTabs();
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

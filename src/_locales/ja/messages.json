@@ -76,7 +76,7 @@
         "message": "有効URL"
     },
     "optionsEnabledUrlsDescription": {
-        "message": "URLパターンを1行に1件入力してください。空欄の場合はすべてのURLで有効になります。"
+        "message": "URLフィルターは既存ユーザーも含め初期設定でオフです。オンのときだけ、1行ずつ入力したワイルドカードURLパターンを適用します。オフまたは空欄の場合はすべてのHTTP/HTTPSページが対象です。オフでは入力欄を編集できませんが、保存済みパターンは保持されます。"
     },
     "optionsEnabledUrlsHelp": {
         "message": "* をワイルドカードとして使用できます。例: https://*.example.com/*"
@@ -212,5 +212,8 @@
     },
     "welcomeClose": {
         "message": "閉じる"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "URLフィルターを有効にする"
     }
 }

@@ -221,3 +221,9 @@ button.secondary {
   outline-offset: 3px;
   border-radius: 2px;
 }
+
+.field textarea:disabled {
+  color: #6b7280;
+  background: #e9eef2;
+  cursor: not-allowed;
+}

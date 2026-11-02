@@ -138,5 +138,11 @@
     },
     "welcomeClose": {
         "message": "关闭"
+    },
+    "optionsUrlFilterEnabled": {
+        "message": "启用 URL 过滤器"
+    },
+    "optionsEnabledUrlsDescription": {
+        "message": "URL 过滤器默认关闭，包括现有用户。开启后应用每行一个的通配符 URL 模式。关闭或列表为空时，所有 HTTP/HTTPS 页面均可使用。关闭时输入框不可编辑，但会保留已保存的模式。"
     }
 }

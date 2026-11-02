@@ -15,7 +15,7 @@ Tabby Paste starts at the focused eligible field and continues through later eli
 
 ## Site enablement
 
-The extension checks whether the top-level page URL is enabled. URL patterns can be configured to limit where Tabby Paste runs.
+The extension checks whether the top-level page URL is enabled. The URL filter is off by default, including for existing users. Turn it on to apply one wildcard URL pattern per line. When off or empty, all HTTP/HTTPS pages are eligible. While off, the field is disabled and saved patterns are kept. The checkbox is saved automatically and included as `url_filter_enabled` in TOML imports and exports.
 
 ## Frames
 
