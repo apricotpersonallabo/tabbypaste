@@ -228,7 +228,7 @@ jobs:
           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
           ARCHIVE: tabbypaste-${{ needs.resolve-source.outputs.tag }}-chromium.zip
-        run: node scripts/submit-store.mjs chrome "dist/$ARCHIVE"
+        run: node scripts/release/submit-store.mjs chrome "dist/$ARCHIVE"
 
       - name: Upload and submit Edge package
         if: matrix.store == 'edge'
@@ -238,7 +238,7 @@ jobs:
           EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
           EDGE_PUBLISH_NOTES: Release ${{ needs.resolve-source.outputs.tag }} from GitHub Actions.
           ARCHIVE: tabbypaste-${{ needs.resolve-source.outputs.tag }}-chromium.zip
-        run: node scripts/submit-store.mjs edge "dist/$ARCHIVE"
+        run: node scripts/release/submit-store.mjs edge "dist/$ARCHIVE"
 
       - name: Extract Firefox package
         if: matrix.store == 'firefox'
