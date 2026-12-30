@@ -212,6 +212,11 @@ button.secondary {
   text-underline-offset: 2px;
 }
 
+.extension-version {
+  margin: 0 0 var(--space-xs);
+  color: #52606d;
+}
+
 .settings-links a {
   width: fit-content;
 }

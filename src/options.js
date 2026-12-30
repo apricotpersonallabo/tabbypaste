@@ -265,6 +265,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 localize();
+document.getElementById('extensionVersion').textContent = chrome.runtime.getManifest().version;
 setupBrowserSettingsControls();
 loadSettings();
 loadCurrentShortcut();

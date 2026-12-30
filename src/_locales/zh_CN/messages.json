@@ -25,6 +25,9 @@
     "supportSite": {
         "message": "支持网站"
     },
+    "optionsExtensionVersion": {
+        "message": "版本"
+    },
     "optionsAboutExtension": {
         "message": "关于扩展程序"
     },

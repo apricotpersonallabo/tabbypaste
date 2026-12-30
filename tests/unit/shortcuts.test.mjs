@@ -42,6 +42,7 @@ const createOptionsHarness = async ({
     'currentShortcut',
     'delayMs',
     'enabledUrls',
+    'extensionVersion',
     'urlFilterEnabled',
     'exportButton',
     'extensionSettingsLink',
@@ -77,7 +78,8 @@ const createOptionsHarness = async ({
       getMessage: key => messages[key] || '',
     },
     runtime: {
-      id: 'test-extension-id'
+      id: 'test-extension-id',
+      getManifest: () => ({ version: '1.2.3' })
     },
     storage: {
       sync: {
@@ -129,6 +131,13 @@ const createOptionsHarness = async ({
     listeners
   };
 };
+
+test('shows the installed extension version in options', async () => {
+  for (const browser of ['firefox', 'chromium']) {
+    const { elements } = await createOptionsHarness({ browser });
+    assert.equal(elements.extensionVersion.textContent, '1.2.3');
+  }
+});
 
 test('keeps the Chromium shortcut and requires Firefox 140 with no default shortcut', async () => {
   const chromiumManifest = await readJson(path.join(repositoryRoot, 'src', 'manifest.json'));

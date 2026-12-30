@@ -25,6 +25,9 @@
     "supportSite": {
         "message": "Support-Website"
     },
+    "optionsExtensionVersion": {
+        "message": "Version"
+    },
     "optionsAboutExtension": {
         "message": "Über die Erweiterung"
     },

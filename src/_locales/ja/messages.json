@@ -25,6 +25,9 @@
     "supportSite": {
         "message": "サポートサイト"
     },
+    "optionsExtensionVersion": {
+        "message": "バージョン"
+    },
     "optionsAboutExtension": {
         "message": "拡張機能について"
     },

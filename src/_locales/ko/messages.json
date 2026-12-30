@@ -25,6 +25,9 @@
     "supportSite": {
         "message": "지원 사이트"
     },
+    "optionsExtensionVersion": {
+        "message": "버전"
+    },
     "optionsAboutExtension": {
         "message": "확장 프로그램 정보"
     },
