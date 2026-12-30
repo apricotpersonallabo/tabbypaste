@@ -279,7 +279,10 @@ jobs:
   publish-release:
     name: Publish GitHub Release after all stores succeed
     needs: [resolve-source, submit-store]
-    if: needs.resolve-source.outputs.source_type == 'run'
+    concurrency:
+      group: resubmission-release-${{ needs.resolve-source.outputs.tag }}
+      cancel-in-progress: false
+    if: ${{ !cancelled() && needs.resolve-source.result == 'success' && needs.resolve-source.outputs.source_type == 'run' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -291,33 +294,28 @@ jobs:
       RELEASE_TAG: ${{ needs.resolve-source.outputs.tag }}
       SOURCE_REF: ${{ needs.resolve-source.outputs.ref }}
     steps:
-      - name: Check all store submissions and existing release
+      - name: Check out release aggregation script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Collect successful submissions across runs
+        id: submissions
+        run: node scripts/release/collect-store-submissions.mjs
+
+      - name: Check existing release
+        if: steps.submissions.outputs.complete == 'true'
         id: release
         shell: bash
-        env:
-          STORE: ${{ inputs.store }}
         run: |
           set -euo pipefail
-          # The matrix dependency succeeds only when every selected store succeeded.
-          # Combine those results with successful jobs in the original packaging run.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "success") | .name' > successful-jobs.txt
-          for store in chrome edge firefox; do
-            if [[ "$STORE" == all || "$STORE" == "$store" ]]; then
-              continue
-            fi
-            case "$store" in
-              chrome) JOB_NAME='Submit to Chrome Web Store' ;;
-              edge) JOB_NAME='Submit to Microsoft Edge Add-ons' ;;
-              firefox) JOB_NAME='Submit to Firefox Add-ons' ;;
-            esac
-            if ! grep -Fxq "$JOB_NAME" successful-jobs.txt; then
-              echo "Release skipped: $store has no successful submission in the source run or this retry."
-              echo 'create=false' >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-
           STATUS=$(curl -sS -o release.json -w '%{http_code}' \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
