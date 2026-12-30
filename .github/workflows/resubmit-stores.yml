@@ -275,3 +275,77 @@ jobs:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: pnpm exec web-ext sign --source-dir firefox-source --channel listed --amo-metadata "$AMO_METADATA_PATH" --approval-timeout 0 --no-input
+
+  publish-release:
+    name: Publish GitHub Release after all stores succeed
+    needs: [resolve-source, submit-store]
+    if: needs.resolve-source.outputs.source_type == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN_ID: ${{ needs.resolve-source.outputs.source_run_id }}
+      RELEASE_TAG: ${{ needs.resolve-source.outputs.tag }}
+      SOURCE_REF: ${{ needs.resolve-source.outputs.ref }}
+    steps:
+      - name: Check all store submissions and existing release
+        id: release
+        shell: bash
+        env:
+          STORE: ${{ inputs.store }}
+        run: |
+          set -euo pipefail
+          # The matrix dependency succeeds only when every selected store succeeded.
+          # Combine those results with successful jobs in the original packaging run.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "success") | .name' > successful-jobs.txt
+          for store in chrome edge firefox; do
+            if [[ "$STORE" == all || "$STORE" == "$store" ]]; then
+              continue
+            fi
+            case "$store" in
+              chrome) JOB_NAME='Submit to Chrome Web Store' ;;
+              edge) JOB_NAME='Submit to Microsoft Edge Add-ons' ;;
+              firefox) JOB_NAME='Submit to Firefox Add-ons' ;;
+            esac
+            if ! grep -Fxq "$JOB_NAME" successful-jobs.txt; then
+              echo "Release skipped: $store has no successful submission in the source run or this retry."
+              echo 'create=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          STATUS=$(curl -sS -o release.json -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+          case "$STATUS" in
+            200) echo 'Release already exists; leaving it unchanged.'; echo 'create=false' >> "$GITHUB_OUTPUT" ;;
+            404) echo 'create=true' >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Release lookup failed with HTTP $STATUS."; exit 1 ;;
+          esac
+
+      - name: Download original packages
+        if: steps.release.outputs.create == 'true'
+        env:
+          ARTIFACT_NAME: ${{ needs.resolve-source.outputs.artifact_name }}
+        run: gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir dist
+
+      - name: Verify and publish original packages
+        if: steps.release.outputs.create == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for browser in chromium firefox; do
+            ARCHIVE="dist/tabbypaste-$RELEASE_TAG-$browser.zip"
+            unzip -tq "$ARCHIVE"
+            unzip -p "$ARCHIVE" manifest.json \
+              | jq -e --arg version "${RELEASE_TAG#v}" '.version == $version' > /dev/null
+          done
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_REF" --title "$RELEASE_TAG" --generate-notes \
+            "dist/tabbypaste-$RELEASE_TAG-chromium.zip" \
+            "dist/tabbypaste-$RELEASE_TAG-firefox.zip"
